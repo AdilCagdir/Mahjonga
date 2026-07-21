@@ -1,659 +1,684 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <title>Diamond Drive · 3 Levels (Big Splinters)</title>
-  <style>
-    body {
-      margin: 0;
-      overflow: hidden;
-      font-family: 'Segoe UI', system-ui, sans-serif;
-    }
-    #ui {
-      position: absolute;
-      top: 20px;
-      left: 20px;
-      color: white;
-      background: rgba(0,0,0,0.7);
-      padding: 12px 28px;
-      border-radius: 40px;
-      font-size: 1.4rem;
-      font-weight: bold;
-      backdrop-filter: blur(6px);
-      box-shadow: 0 4px 15px rgba(0,0,0,0.3);
-      pointer-events: none;
-      display: flex;
-      align-items: center;
-      gap: 15px;
-    }
-    #progressBarContainer {
-      width: 150px;
-      height: 16px;
-      background: rgba(255,255,255,0.2);
-      border-radius: 20px;
-      overflow: hidden;
-      border: 2px solid rgba(255,255,255,0.5);
-    }
-    #progressBarFill {
-      width: 0%;
-      height: 100%;
-      background: linear-gradient(90deg, #f1c40f, #f39c12);
-      transition: width 0.2s;
-    }
-    #levelDisplay {
-      position: absolute;
-      top: 20px;
-      right: 20px;
-      color: white;
-      background: rgba(0,0,0,0.7);
-      padding: 8px 20px;
-      border-radius: 20px;
-      font-weight: bold;
-      backdrop-filter: blur(4px);
-    }
-    #instruction {
-      position: absolute;
-      bottom: 30px;
-      left: 50%;
-      transform: translateX(-50%);
-      color: rgba(255,255,255,0.8);
-      background: rgba(0,0,0,0.6);
-      padding: 8px 24px;
-      border-radius: 20px;
-      font-size: 0.9rem;
-      backdrop-filter: blur(4px);
-    }
-    #messageOverlay {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      background: rgba(0,0,0,0.85);
-      color: white;
-      font-size: 2.5rem;
-      font-weight: bold;
-      padding: 25px 45px;
-      border-radius: 25px;
-      text-align: center;
-      backdrop-filter: blur(8px);
-      display: none;
-      z-index: 100;
-      border: 3px solid #f1c40f;
-    }
-    #restartBtn, #nextLevelBtn {
-      margin-top: 15px;
-      padding: 10px 30px;
-      font-size: 1.2rem;
-      background: #f1c40f;
-      border: none;
-      border-radius: 30px;
-      cursor: pointer;
-      font-weight: bold;
-    }
-    #nextLevelBtn {
-      background: #2ecc71;
-    }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mahjong Merge · Multi‑Difficulty</title>
+    <style>
+        :root {
+            --bg: #1a1a2e;
+            --table: #2d4a3e;
+            --cell-bg: #3a5c4a;
+            --cell-empty: #2f4d3c;
+            --cell-hover: #4a7058;
+            --text: #e8dcc8;
+            --gold: #d4a853;
+            --accent: #c0392b;
+            --shadow: 0 4px 15px rgba(0,0,0,0.4);
+            --tile-shadow: 0 3px 8px rgba(0,0,0,0.35),0 1px 3px rgba(0,0,0,0.2);
+            --tile-shadow-hover: 0 5px 15px rgba(0,0,0,0.5),0 2px 5px rgba(0,0,0,0.3);
+        }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            background: var(--bg);
+            background-image: radial-gradient(ellipse at center, #1e2d24 0%, #0f1a14 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Segoe UI','Noto Sans','Helvetica Neue',sans-serif;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-user-select: none;
+            padding: 20px;
+        }
+        .game-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 18px;
+            max-width: 580px;
+            width: 100%;
+        }
+        .game-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            padding: 14px 20px;
+            background: rgba(0,0,0,0.45);
+            border-radius: 16px;
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255,255,255,0.08);
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .game-title { font-size:1.7em; font-weight:700; color:var(--gold); letter-spacing:0.04em; text-shadow:0 2px 6px rgba(0,0,0,0.5); }
+        .score-area { display:flex; flex-direction:column; align-items:flex-end; gap:2px; }
+        .score-label { font-size:0.7em; text-transform:uppercase; letter-spacing:0.08em; color:#a09080; }
+        .score-value { font-size:1.8em; font-weight:700; color:#fff; text-shadow:0 0 12px rgba(212,168,83,0.5); }
+        .high-score { font-size:0.75em; color:#b0a090; }
+        .high-score span { color:var(--gold); font-weight:600; }
+
+        .mode-bar {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .mode-btn {
+            padding: 8px 18px;
+            border-radius: 25px;
+            border: 2px solid rgba(255,255,255,0.2);
+            background: rgba(255,255,255,0.08);
+            color: #ddd;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            letter-spacing: 0.03em;
+            font-size: 0.9em;
+        }
+        .mode-btn.active {
+            background: var(--gold);
+            border-color: var(--gold);
+            color: #1a1a2e;
+            box-shadow: 0 0 15px rgba(212,168,83,0.5);
+        }
+        .mode-btn:hover { border-color: var(--gold); }
+
+        .turn-info {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            font-size: 0.85em;
+            color: #c0b8a8;
+            letter-spacing: 0.03em;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .turn-badge {
+            background: rgba(255,255,255,0.07);
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-weight: 500;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .spawn-indicator {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.8em;
+            color: #e0c080;
+        }
+        .spawn-dot {
+            width:8px; height:8px; border-radius:50%;
+            background: #e0c080; box-shadow: 0 0 8px #e0c080;
+        }
+        .paused-text { color:#c0392b; font-weight:600; }
+
+        .board-wrapper {
+            background: var(--table);
+            border-radius: 18px;
+            padding: 12px;
+            box-shadow: var(--shadow),inset 0 1px 0 rgba(255,255,255,0.04);
+            border: 3px solid #1a3022;
+        }
+        .board-inner { background: #263d2e; border-radius:10px; padding:6px; }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(6,1fr);
+            grid-template-rows: repeat(6,1fr);
+            gap:5px;
+            width: min(78vw,450px);
+            height: min(78vw,450px);
+        }
+        .cell {
+            background: var(--cell-empty);
+            border-radius:8px;
+            cursor:pointer;
+            position:relative;
+            transition: background 0.15s, box-shadow 0.15s, transform 0.1s;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            aspect-ratio:1;
+            border:2px solid transparent;
+            box-shadow:inset 0 1px 2px rgba(0,0,0,0.25);
+        }
+        .cell:hover { background:var(--cell-hover); box-shadow:inset 0 1px 3px rgba(0,0,0,0.35),0 0 0 2px rgba(255,255,255,0.06); }
+        .cell.valid-target {
+            background:#4a7055;
+            border:2px dashed rgba(255,255,255,0.45);
+            box-shadow:inset 0 0 20px rgba(180,220,180,0.2);
+            animation:targetGlow 1.2s ease-in-out infinite;
+        }
+        @keyframes targetGlow {
+            0%,100%{ box-shadow:inset 0 0 20px rgba(180,220,180,0.2); }
+            50%{ box-shadow:inset 0 0 30px rgba(200,240,200,0.4); }
+        }
+        .cell.selected-source {
+            border:3px solid #ffd700 !important;
+            box-shadow:0 0 20px rgba(255,215,0,0.55),0 0 40px rgba(255,215,0,0.25) !important;
+            z-index:2; transform:scale(1.04); border-radius:10px;
+        }
+
+        .tile {
+            width:82%; height:82%;
+            border-radius:9px;
+            display:flex; align-items:center; justify-content:center;
+            font-size: clamp(1.1em,3.2vw,1.7em);
+            font-weight:700; color:#fff;
+            text-shadow:0 1px 3px rgba(0,0,0,0.5);
+            box-shadow:var(--tile-shadow);
+            transition: transform 0.12s, box-shadow 0.12s, opacity 0.3s;
+            position:relative; cursor:pointer;
+            letter-spacing:0.02em;
+            border:2px solid rgba(255,255,255,0.2);
+            background-image: linear-gradient(135deg,rgba(255,255,255,0.18) 0%,rgba(255,255,255,0.04) 50%,rgba(0,0,0,0.08) 100%);
+        }
+        .tile:hover { box-shadow:var(--tile-shadow-hover); transform:translateY(-1px); }
+        .tile:active { transform:scale(0.94); transition:transform 0.06s; }
+        .tile.preview-tile {
+            opacity:0.45; border-style:dashed;
+            border-color:rgba(255,255,255,0.3);
+            animation:previewPulse 2.5s ease-in-out infinite;
+            cursor:default; box-shadow:none;
+            background-image: linear-gradient(135deg,rgba(255,255,255,0.08) 0%,rgba(255,255,255,0.02) 50%,rgba(0,0,0,0.04) 100%);
+        }
+        @keyframes previewPulse {
+            0%,100%{ opacity:0.4; } 50%{ opacity:0.55; }
+        }
+        .tile.merging {
+            animation:mergeBounce 0.45s ease-out forwards;
+            pointer-events:none;
+            border-color:rgba(255,255,255,0.8);
+            box-shadow:0 0 20px rgba(255,215,0,0.7);
+        }
+        @keyframes mergeBounce {
+            0%{ transform:scale(1); opacity:1; }
+            30%{ transform:scale(1.35); opacity:0.9; }
+            60%{ transform:scale(0.9); opacity:0.7; }
+            100%{ transform:scale(0); opacity:0; }
+        }
+
+        .tile-type-0{ background-color:#c0392b; }
+        .tile-type-1{ background-color:#1e8449; }
+        .tile-type-2{ background-color:#2471a3; }
+        .tile-type-3{ background-color:#b8860b; }
+        .tile-type-4{ background-color:#8e44ad; }
+        .tile-type-5{ background-color:#d35400; }
+        .tile-type-6{ background-color:#008080; }
+        .tile-type-7{ background-color:#e84393; }
+
+        .btn {
+            padding:10px 22px; border-radius:25px; border:none;
+            cursor:pointer; font-weight:600; font-size:0.9em;
+            letter-spacing:0.04em; transition:all 0.2s;
+            text-transform:uppercase; color:#fff;
+            box-shadow:0 3px 10px rgba(0,0,0,0.3);
+        }
+        .btn-restart{ background:var(--accent); }
+        .btn-restart:hover{ background:#e74c3c; box-shadow:0 5px 18px rgba(231,76,60,0.45); transform:translateY(-2px); }
+        .btn-restart:active{ transform:scale(0.95); }
+
+        .overlay {
+            position:fixed; top:0; left:0; width:100%; height:100%;
+            background:rgba(0,0,0,0.75); display:flex; align-items:center; justify-content:center;
+            z-index:100; backdrop-filter:blur(4px); animation:fadeIn 0.3s;
+        }
+        @keyframes fadeIn{ from{opacity:0;} to{opacity:1;} }
+        .overlay-content {
+            background:#1e2d24; border-radius:20px; padding:35px 30px;
+            text-align:center; color:#fff;
+            box-shadow:0 20px 50px rgba(0,0,0,0.6);
+            border:2px solid rgba(255,255,255,0.1);
+            max-width:400px; width:90%;
+        }
+        .overlay-content h2{ font-size:2em; color:#e74c3c; margin-bottom:10px; }
+        .overlay-content .final-score{ font-size:3em; font-weight:700; color:var(--gold); margin:10px 0; }
+        .overlay-content .btn{ margin:6px; }
+
+        @media (max-width:480px){
+            .grid{ width:min(88vw,400px); height:min(88vw,400px); gap:3px; }
+            .tile{ width:85%; height:85%; font-size:clamp(0.9em,3.8vw,1.3em); }
+        }
+    </style>
 </head>
 <body>
-  <div id="ui">
-    <span>📦 <span id="score">0</span></span>
-    <div id="progressBarContainer">
-      <div id="progressBarFill"></div>
+<div class="game-container">
+    <div class="game-header">
+        <div class="game-title">🀄 Mahjong Merge</div>
+        <div class="score-area">
+            <div class="score-label">Score</div>
+            <div class="score-value" id="scoreDisplay">0</div>
+            <div class="high-score">Best: <span id="highScoreDisplay">0</span></div>
+        </div>
     </div>
-    <span id="powerIndicator" style="font-size:0.9rem; color:#aaa;">⚡</span>
-  </div>
-  <div id="levelDisplay">🏁 Level <span id="levelNum">1</span></div>
-  <div id="instruction">🖱️ Hold left mouse button + move to steer</div>
-  <div id="messageOverlay">
-    <span id="messageText"></span>
-    <br>
-    <button id="nextLevelBtn" style="display:none;">▶ Next Level</button>
-    <button id="restartBtn">↺ Play Again</button>
-  </div>
 
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://unpkg.com/three@0.128.0/build/three.module.js",
-        "three/addons/": "https://unpkg.com/three@0.128.0/examples/jsm/"
-      }
-    }
-  </script>
+    <div class="mode-bar" id="modeBar">
+        <button class="mode-btn active" data-mode="easy">Easy</button>
+        <button class="mode-btn" data-mode="normal">Normal</button>
+        <button class="mode-btn" data-mode="hard">Hard</button>
+    </div>
 
-  <script type="module">
-    import * as THREE from 'three';
+    <div class="turn-info">
+        <div class="turn-badge">Turn <strong id="turnDisplay">0</strong></div>
+        <div class="spawn-indicator" id="spawnIndicator">
+            <span class="spawn-dot"></span> <span id="spawnStatusText">After move</span> (<span id="spawnCountLabel">3</span> tiles)
+        </div>
+    </div>
 
-    // ---------- SCENE ----------
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x1a1a2e);
-    scene.fog = new THREE.Fog(0x1a1a2e, 30, 80);
+    <div class="board-wrapper">
+        <div class="board-inner">
+            <div class="grid" id="grid"></div>
+        </div>
+    </div>
 
-    const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.5, 200);
-    camera.position.set(0, 12, 18);
-    camera.lookAt(0, 0.5, -5);
+    <button class="btn btn-restart" id="btnRestart">↻ New Game</button>
+    <div style="color:#706858;font-size:0.7em;text-align:center;max-width:400px;">
+        Click a tile · Click any reachable empty square · Merge 3+ identical tiles<br>
+        <strong>Merge pauses spawning for that turn only!</strong> Game ends when ≤1 empty cell remains.
+    </div>
+</div>
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    document.body.appendChild(renderer.domElement);
+<div class="overlay" id="overlay" style="display:none;">
+    <div class="overlay-content">
+        <h2>💥 Board Full!</h2>
+        <div class="final-score" id="finalScore">0</div>
+        <p class="msg">points</p>
+        <p id="finalMsg" style="color:#a09080;font-size:0.8em;"></p>
+        <button class="btn btn-restart" id="btnOverlayRestart">🔄 Play Again</button>
+    </div>
+</div>
 
-    // ---------- LIGHTS ----------
-    const ambient = new THREE.AmbientLight(0x404066);
-    scene.add(ambient);
-    const dirLight = new THREE.DirectionalLight(0xffeedd, 1.1);
-    dirLight.position.set(10, 25, 5);
-    dirLight.castShadow = true;
-    dirLight.shadow.mapSize.width = 1024;
-    dirLight.shadow.mapSize.height = 1024;
-    dirLight.shadow.camera.near = 1;
-    dirLight.shadow.camera.far = 60;
-    dirLight.shadow.camera.left = -25;
-    dirLight.shadow.camera.right = 25;
-    dirLight.shadow.camera.top = 25;
-    dirLight.shadow.camera.bottom = -15;
-    scene.add(dirLight);
+<script>
+    (function() {
+        const GRID = 6;
+        const POINTS_PER_MERGE = 50;
+        const INITIAL_PIECES = 8;
 
-    // ---------- ROAD (permanent) ----------
-    const roadLength = 30;
-    const roadWidth = 12;
-    const segmentCount = 5;
-    const roadMaterial = new THREE.MeshStandardMaterial({ color: 0x2c3e50, roughness: 0.8, metalness: 0.2 });
-    const lineMaterial = new THREE.MeshStandardMaterial({ color: 0xf1c40f, roughness: 0.5, emissive: new THREE.Color(0x221100) });
+        const modes = {
+            easy:   { types: 6, spawnCount: 3, label: 'Easy' },
+            normal: { types: 7, spawnCount: 7, label: 'Normal' },
+            hard:   { types: 8, spawnCount: 8, label: 'Hard' }
+        };
+        let currentMode = 'easy';
 
-    const permanentMovingParts = [];
+        const ALL_SYMBOLS = ['中','發','白','東','南','北','西','萬'];
+        const ALL_NAMES   = ['Red Dragon','Green Dragon','White Dragon','East Wind','South Wind','North Wind','West Wind','Myriad'];
 
-    for (let i = 0; i < segmentCount; i++) {
-      const segment = new THREE.Mesh(new THREE.PlaneGeometry(roadWidth, roadLength), roadMaterial);
-      segment.rotation.x = -Math.PI / 2;
-      segment.position.z = -i * roadLength;
-      segment.receiveShadow = true;
-      scene.add(segment);
-      permanentMovingParts.push(segment);
+        let TILE_SYMBOLS = [];
+        let TILE_NAMES = [];
 
-      const line = new THREE.Mesh(new THREE.PlaneGeometry(0.3, roadLength * 0.6), lineMaterial);
-      line.rotation.x = -Math.PI / 2;
-      line.position.y = 0.02;
-      line.position.z = segment.position.z;
-      line.receiveShadow = true;
-      scene.add(line);
-      permanentMovingParts.push(line);
-    }
-
-    const barrierMat = new THREE.MeshStandardMaterial({ color: 0xe74c3c, emissive: new THREE.Color(0x330000), roughness: 0.4 });
-    for (let i = 0; i < segmentCount; i++) {
-      const leftBarrier = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.4, roadLength), barrierMat);
-      leftBarrier.position.set(-roadWidth/2 - 0.2, 0.2, -i * roadLength);
-      leftBarrier.castShadow = true;
-      leftBarrier.receiveShadow = true;
-      scene.add(leftBarrier);
-      permanentMovingParts.push(leftBarrier);
-      
-      const rightBarrier = leftBarrier.clone();
-      rightBarrier.position.x = roadWidth/2 + 0.2;
-      scene.add(rightBarrier);
-      permanentMovingParts.push(rightBarrier);
-    }
-
-    // ---------- CAR ----------
-    const car = new THREE.Group();
-    car.position.set(0, 0.45, 0);
-
-    const bodyGeo = new THREE.BoxGeometry(1.8, 0.6, 3.5);
-    const bodyMat = new THREE.MeshStandardMaterial({ color: 0xe67e22, roughness: 0.2, metalness: 0.6 });
-    const body = new THREE.Mesh(bodyGeo, bodyMat);
-    body.position.y = 0.3;
-    body.castShadow = true;
-    body.receiveShadow = true;
-    car.add(body);
-
-    const cabinGeo = new THREE.BoxGeometry(1.4, 0.4, 1.8);
-    const cabinMat = new THREE.MeshStandardMaterial({ color: 0x3498db, roughness: 0.1, metalness: 0.3, emissive: new THREE.Color(0x001122) });
-    const cabin = new THREE.Mesh(cabinGeo, cabinMat);
-    cabin.position.set(0, 0.7, -0.3);
-    cabin.castShadow = true;
-    cabin.receiveShadow = true;
-    car.add(cabin);
-
-    function createWheel(posX, posZ) {
-      const wheelGroup = new THREE.Group();
-      const wheelGeo = new THREE.CylinderGeometry(0.45, 0.45, 0.4, 24);
-      const wheelMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.7 });
-      const wheel = new THREE.Mesh(wheelGeo, wheelMat);
-      wheel.rotation.z = Math.PI / 2;
-      wheel.castShadow = true;
-      wheel.receiveShadow = true;
-      wheelGroup.add(wheel);
-      wheelGroup.position.set(posX, 0.35, posZ);
-      return wheelGroup;
-    }
-    car.add(createWheel(-1.1, 1.2));
-    car.add(createWheel(1.1, 1.2));
-    car.add(createWheel(-1.1, -1.2));
-    car.add(createWheel(1.1, -1.2));
-    scene.add(car);
-
-    // ---------- GAME STATE ----------
-    const carSpeed = 22;
-    const maxSteerX = roadWidth/2 - 1.2;
-    let targetCarX = 0;
-    let score = 0;
-    let particlesActive = false;
-    let gameActive = true;
-    let elapsedTime = 0;
-    let wallSpawned = false;
-    let wall = null;
-    let level = 1;
-    let invertedControls = false;
-
-    let crates = [];
-    let obstacles = [];
-    let balls = [];
-    let gates = [];
-    let spawnedObjects = [];
-    let splinters = [];
-
-    const crateGeo = new THREE.BoxGeometry(0.9, 0.8, 0.9);
-    const obstacleGeo = new THREE.BoxGeometry(1.0, 0.8, 1.0);
-    const ballGeo = new THREE.SphereGeometry(0.6, 16, 16);
-    const gateGeo = new THREE.BoxGeometry(6, 2, 0.3);
-
-    const scoreElement = document.getElementById('score');
-    const progressFill = document.getElementById('progressBarFill');
-    const powerIndicator = document.getElementById('powerIndicator');
-    const levelNum = document.getElementById('levelNum');
-    const messageOverlay = document.getElementById('messageOverlay');
-    const messageText = document.getElementById('messageText');
-    const restartBtn = document.getElementById('restartBtn');
-    const nextLevelBtn = document.getElementById('nextLevelBtn');
-
-    // ---------- MAGIC PARTICLES ----------
-    const particleGroup = new THREE.Group();
-    scene.add(particleGroup);
-    for (let i = 0; i < 20; i++) {
-      const geom = new THREE.SphereGeometry(0.12, 4, 4);
-      const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(`hsl(${i * 18}, 100%, 70%)`) });
-      const particle = new THREE.Mesh(geom, mat);
-      particle.position.set((Math.random() - 0.5) * 2.5, Math.random() * 2.5, (Math.random() - 0.5) * 2.5);
-      particleGroup.add(particle);
-    }
-    particleGroup.visible = false;
-
-    function updateParticles() {
-      if (!particlesActive) return;
-      particleGroup.position.copy(car.position);
-      particleGroup.children.forEach((p, i) => {
-        const angle = Date.now() * 0.005 + i * 0.5;
-        p.position.x = Math.sin(angle) * 1.8;
-        p.position.z = Math.cos(angle) * 1.8;
-        p.position.y = 0.8 + Math.sin(angle * 2) * 0.5;
-      });
-    }
-
-    function activatePower() {
-      particlesActive = true;
-      particleGroup.visible = true;
-      powerIndicator.textContent = '✨ POWER!';
-      powerIndicator.style.color = '#f1c40f';
-    }
-
-    function deactivatePower() {
-      particlesActive = false;
-      particleGroup.visible = false;
-      powerIndicator.textContent = '⚡';
-      powerIndicator.style.color = '#aaa';
-    }
-
-    function updateProgressBar() {
-      const percent = Math.min((score / 15) * 100, 100);
-      progressFill.style.width = percent + '%';
-      if (score >= 15 && !particlesActive) activatePower();
-    }
-
-    // ---------- SPAWN HELPERS ----------
-    function getRandomSpreadZ() {
-      return -15 - Math.random() * 75;
-    }
-
-    const crateColors = [0xA0522D, 0x8B4513, 0xCD853F, 0xD2691E, 0xF4A460];
-
-    function spawnCrate(zPosition = null) {
-      if (!zPosition) zPosition = getRandomSpreadZ();
-      const color = crateColors[Math.floor(Math.random() * crateColors.length)];
-      const mat = new THREE.MeshStandardMaterial({ color: color, roughness: 0.8, metalness: 0.1 });
-      const crate = new THREE.Mesh(crateGeo, mat);
-      crate.position.set((Math.random() - 0.5) * (roadWidth - 2.5), 0.5, zPosition);
-      crate.castShadow = true;
-      crate.receiveShadow = true;
-      scene.add(crate);
-      crates.push(crate);
-      spawnedObjects.push(crate);
-    }
-
-    function spawnObstacle(zPosition = null) {
-      if (!zPosition) zPosition = getRandomSpreadZ();
-      const mat = new THREE.MeshStandardMaterial({ color: 0x7f8c8d, roughness: 0.4, metalness: 0.9 });
-      const obstacle = new THREE.Mesh(obstacleGeo, mat);
-      obstacle.position.set((Math.random() - 0.5) * (roadWidth - 2.5), 0.5, zPosition);
-      obstacle.castShadow = true;
-      obstacle.receiveShadow = true;
-      scene.add(obstacle);
-      obstacles.push(obstacle);
-      spawnedObjects.push(obstacle);
-    }
-
-    function spawnBall(zPosition = null) {
-      if (!zPosition) zPosition = getRandomSpreadZ();
-      const mat = new THREE.MeshStandardMaterial({ color: 0xf1c40f, roughness: 0.2, metalness: 0.3 });
-      const ball = new THREE.Mesh(ballGeo, mat);
-      ball.position.set((Math.random() - 0.5) * (roadWidth - 2), 0.6, zPosition);
-      ball.castShadow = true;
-      ball.receiveShadow = true;
-      scene.add(ball);
-      balls.push({ mesh: ball, velocity: new THREE.Vector3(0, 0, 0) });
-    }
-
-    function spawnGate(zPosition = null) {
-      if (!zPosition) zPosition = getRandomSpreadZ();
-      const mat = new THREE.MeshStandardMaterial({ color: 0x9b59b6, emissive: new THREE.Color(0x220022), roughness: 0.4 });
-      const gate = new THREE.Mesh(gateGeo, mat);
-      gate.position.set(0, 1.2, zPosition);
-      gate.castShadow = true;
-      gate.receiveShadow = true;
-      scene.add(gate);
-      gates.push({ mesh: gate, triggered: false });
-      spawnedObjects.push(gate);
-    }
-
-    function populateInitialObjects() {
-      for (let i = 0; i < 8; i++) {
-        const z = -5 - i * 10;
-        if (Math.random() < 0.7) spawnCrate(z);
-        else spawnObstacle(z);
-      }
-      if (level >= 2) {
-        for (let i = 0; i < 3; i++) spawnBall(-10 - i * 15);
-      }
-      if (level >= 3) {
-        spawnGate(-20 - Math.random() * 40);
-      }
-    }
-
-    // BIGGER SPLINTERS
-    function createSplinterEffect(position) {
-      const splinterCount = 12;
-      const group = new THREE.Group();
-      // Larger splinter geometry
-      const splinterGeo = new THREE.BoxGeometry(0.35, 0.15, 0.35);
-      const woodMat = new THREE.MeshStandardMaterial({ color: 0x8B4513, roughness: 0.9 });
-      
-      for (let i = 0; i < splinterCount; i++) {
-        const splinter = new THREE.Mesh(splinterGeo, woodMat);
-        splinter.position.set((Math.random() - 0.5) * 0.8, (Math.random() - 0.5) * 0.8, (Math.random() - 0.5) * 0.8);
-        splinter.castShadow = true;
-        const velocity = new THREE.Vector3(
-          (Math.random() - 0.5) * 6,
-          Math.random() * 5 + 2,
-          (Math.random() - 0.5) * 6
-        );
-        group.add(splinter);
-        splinter.userData.velocity = velocity;
-      }
-      group.position.copy(position);
-      scene.add(group);
-      splinters.push({ group, time: 0 });
-    }
-
-    function updateSplinters(delta) {
-      for (let i = splinters.length - 1; i >= 0; i--) {
-        const s = splinters[i];
-        s.time += delta;
-        if (s.time > 0.8) {
-          scene.remove(s.group);
-          splinters.splice(i, 1);
-        } else {
-          s.group.children.forEach(child => {
-            child.position.x += child.userData.velocity.x * delta;
-            child.position.y += child.userData.velocity.y * delta;
-            child.position.z += child.userData.velocity.z * delta;
-            child.userData.velocity.y -= 9.8 * delta;
-            child.rotation.x += delta * 10;
-            child.rotation.y += delta * 12;
-          });
+        function updateTileSets() {
+            const config = modes[currentMode];
+            TILE_SYMBOLS = ALL_SYMBOLS.slice(0, config.types);
+            TILE_NAMES   = ALL_NAMES.slice(0, config.types);
         }
-      }
-    }
 
-    function collectCrate(crate) {
-      scene.remove(crate);
-      const index = crates.indexOf(crate);
-      if (index > -1) crates.splice(index, 1);
-      spawnedObjects = spawnedObjects.filter(obj => obj !== crate);
-      createSplinterEffect(crate.position.clone());
-      score++;
-      scoreElement.textContent = score;
-      updateProgressBar();
-    }
+        const gridEl = document.getElementById('grid');
+        const scoreDisplay = document.getElementById('scoreDisplay');
+        const highScoreDisplay = document.getElementById('highScoreDisplay');
+        const turnDisplay = document.getElementById('turnDisplay');
+        const spawnStatusText = document.getElementById('spawnStatusText');
+        const spawnCountLabel = document.getElementById('spawnCountLabel');
+        const overlay = document.getElementById('overlay');
+        const finalScoreEl = document.getElementById('finalScore');
+        const finalMsgEl = document.getElementById('finalMsg');
+        const modeButtons = document.querySelectorAll('.mode-btn');
 
-    function clearAllSpawnedObjects() {
-      [...crates, ...obstacles, ...balls.map(b => b.mesh), ...gates.map(g => g.mesh)].forEach(obj => scene.remove(obj));
-      if (wall) scene.remove(wall);
-      crates = [];
-      obstacles = [];
-      balls = [];
-      gates = [];
-      spawnedObjects = [];
-      splinters.forEach(s => scene.remove(s.group));
-      splinters = [];
-      wall = null;
-      wallSpawned = false;
-    }
+        let board = [];
+        let previews = [];
+        let selectedCell = null;
+        let turnCount = 0;
+        let score = 0;
+        let highScore = 0;
+        let gameOver = false;
+        let gameLocked = false;
 
-    function endGame(message, won = false) {
-      if (!gameActive) return;
-      gameActive = false;
-      messageText.textContent = message;
-      messageOverlay.style.display = 'block';
-      nextLevelBtn.style.display = (won && level < 3) ? 'inline-block' : 'none';
-    }
+        function loadHighScore() {
+            try { return parseInt(localStorage.getItem('mahjong_merge_hs') || '0',10); } catch(e) { return 0; }
+        }
+        function saveHighScore(v) {
+            try { localStorage.setItem('mahjong_merge_hs', v.toString()); } catch(e) {}
+        }
 
-    function nextLevel() {
-      level++;
-      if (level > 3) level = 3;
-      resetLevel();
-    }
+        function createEmptyBoard() {
+            return Array.from({length:GRID}, () => Array(GRID).fill(null));
+        }
 
-    function resetLevel() {
-      clearAllSpawnedObjects();
-      score = 0;
-      particlesActive = false;
-      gameActive = true;
-      elapsedTime = 0;
-      targetCarX = 0;
-      car.position.x = 0;
-      invertedControls = false;
-      deactivatePower();
-      updateProgressBar();
-      scoreElement.textContent = '0';
-      levelNum.textContent = level;
-      messageOverlay.style.display = 'none';
-      populateInitialObjects();
-    }
+        function getEmptyCells(state) {
+            const cells = [];
+            for (let r=0; r<GRID; r++) {
+                for (let c=0; c<GRID; c++) {
+                    if (state[r][c] === null) cells.push({row:r, col:c});
+                }
+            }
+            return cells;
+        }
 
-    restartBtn.addEventListener('click', resetLevel);
-    nextLevelBtn.addEventListener('click', nextLevel);
+        function shuffle(arr) {
+            for (let i=arr.length-1; i>0; i--) {
+                const j = Math.floor(Math.random()*(i+1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+        }
 
-    // ---------- MOUSE / TOUCH ----------
-    let isMouseDown = false;
-    let lastMouseX = 0;
-    const steerSensitivity = 0.015;
+        function placeInitialPieces() {
+            const empty = getEmptyCells(board);
+            shuffle(empty);
+            const count = Math.min(INITIAL_PIECES, empty.length);
+            const types = modes[currentMode].types;
+            for (let i=0; i<count; i++) {
+                const {row,col} = empty[i];
+                board[row][col] = { type: Math.floor(Math.random() * types) };
+            }
+        }
 
-    window.addEventListener('mousedown', (e) => {
-      if (e.button === 0 && gameActive) {
-        isMouseDown = true;
-        lastMouseX = e.clientX;
-        e.preventDefault();
-      }
-    });
-    window.addEventListener('mouseup', () => { isMouseDown = false; });
-    window.addEventListener('mousemove', (e) => {
-      if (isMouseDown && gameActive) {
-        let deltaX = e.clientX - lastMouseX;
-        if (invertedControls) deltaX *= -1;
-        targetCarX += deltaX * steerSensitivity;
-        targetCarX = Math.max(-maxSteerX, Math.min(maxSteerX, targetCarX));
-        lastMouseX = e.clientX;
-      }
-    });
-    renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
+        function generatePreviews() {
+            const empty = getEmptyCells(board);
+            const previewSet = new Set(previews.map(p=>`${p.row},${p.col}`));
+            const available = empty.filter(c=>!previewSet.has(`${c.row},${c.col}`));
+            shuffle(available);
+            const config = modes[currentMode];
+            const count = Math.min(config.spawnCount, available.length);
+            const types = config.types;
+            const newPreviews = [];
+            for (let i=0; i<count; i++) {
+                newPreviews.push({
+                    row: available[i].row,
+                    col: available[i].col,
+                    type: Math.floor(Math.random() * types),
+                });
+            }
+            return newPreviews;
+        }
 
-    window.addEventListener('touchstart', (e) => {
-      if (e.touches.length === 1 && gameActive) {
-        isMouseDown = true;
-        lastMouseX = e.touches[0].clientX;
-        e.preventDefault();
-      }
-    });
-    window.addEventListener('touchend', () => { isMouseDown = false; });
-    window.addEventListener('touchmove', (e) => {
-      if (isMouseDown && e.touches.length === 1 && gameActive) {
-        let deltaX = e.touches[0].clientX - lastMouseX;
-        if (invertedControls) deltaX *= -1;
-        targetCarX += deltaX * steerSensitivity;
-        targetCarX = Math.max(-maxSteerX, Math.min(maxSteerX, targetCarX));
-        lastMouseX = e.touches[0].clientX;
-        e.preventDefault();
-      }
-    }, { passive: false });
+        function isCellEmpty(row, col, boardState) {
+            return boardState[row][col] === null;
+        }
 
-    // ---------- ANIMATION LOOP ----------
-    const clock = new THREE.Clock();
+        function pathExists(fromRow, fromCol, toRow, toCol, boardState) {
+            if (fromRow===toRow && fromCol===toCol) return false;
+            if (!isCellEmpty(toRow, toCol, boardState)) return false;
+            const visited = Array.from({length:GRID},()=>Array(GRID).fill(false));
+            const queue = [];
+            visited[fromRow][fromCol] = true;
+            const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+            for (const [dr,dc] of dirs) {
+                const nr = fromRow+dr, nc = fromCol+dc;
+                if (nr>=0 && nr<GRID && nc>=0 && nc<GRID && !visited[nr][nc] && isCellEmpty(nr,nc,boardState)) {
+                    visited[nr][nc] = true;
+                    queue.push({r:nr, c:nc});
+                }
+            }
+            while (queue.length) {
+                const {r,c} = queue.shift();
+                if (r===toRow && c===toCol) return true;
+                for (const [dr,dc] of dirs) {
+                    const nr = r+dr, nc = c+dc;
+                    if (nr>=0 && nr<GRID && nc>=0 && nc<GRID && !visited[nr][nc] && isCellEmpty(nr,nc,boardState)) {
+                        visited[nr][nc] = true;
+                        queue.push({r:nr, c:nc});
+                    }
+                }
+            }
+            return false;
+        }
 
-    function animate() {
-      const delta = Math.min(clock.getDelta(), 0.1);
+        function getValidTargets(fromRow, fromCol, boardState) {
+            const targets = [];
+            const visited = Array.from({length:GRID},()=>Array(GRID).fill(false));
+            const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+            const queue = [];
+            visited[fromRow][fromCol] = true;
+            for (const [dr,dc] of dirs) {
+                const nr = fromRow+dr, nc = fromCol+dc;
+                if (nr>=0 && nr<GRID && nc>=0 && nc<GRID && !visited[nr][nc] && isCellEmpty(nr,nc,boardState)) {
+                    visited[nr][nc] = true;
+                    queue.push({r:nr, c:nc});
+                }
+            }
+            while (queue.length) {
+                const {r,c} = queue.shift();
+                targets.push({row:r, col:c});
+                for (const [dr,dc] of dirs) {
+                    const nr = r+dr, nc = c+dc;
+                    if (nr>=0 && nr<GRID && nc>=0 && nc<GRID && !visited[nr][nc] && isCellEmpty(nr,nc,boardState)) {
+                        visited[nr][nc] = true;
+                        queue.push({r:nr, c:nc});
+                    }
+                }
+            }
+            return targets;
+        }
 
-      if (gameActive) {
-        elapsedTime += delta;
+        function findMergeGroups() {
+            const visited = Array.from({length:GRID},()=>Array(GRID).fill(false));
+            const groups = [];
+            for (let r=0; r<GRID; r++) {
+                for (let c=0; c<GRID; c++) {
+                    if (board[r][c] && !visited[r][c]) {
+                        const type = board[r][c].type;
+                        const component = [];
+                        const queue = [[r,c]];
+                        visited[r][c] = true;
+                        while (queue.length) {
+                            const [cr,cc] = queue.shift();
+                            component.push({row:cr,col:cc});
+                            for (const [dr,dc] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+                                const nr=cr+dr, nc=cc+dc;
+                                if (nr>=0 && nr<GRID && nc>=0 && nc<GRID && !visited[nr][nc] && board[nr][nc] && board[nr][nc].type===type) {
+                                    visited[nr][nc]=true;
+                                    queue.push([nr,nc]);
+                                }
+                            }
+                        }
+                        if (component.length>=3) groups.push(component);
+                    }
+                }
+            }
+            return groups;
+        }
 
-        car.position.x += (targetCarX - car.position.x) * Math.min(delta * 8, 1);
+        function delay(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
 
-        permanentMovingParts.forEach(obj => {
-          obj.position.z += carSpeed * delta;
-          if (obj.position.z > roadLength * 0.8) obj.position.z -= segmentCount * roadLength;
+        async function resolveMergesWithAnimation() {
+            let mergedAny = false;
+            while (true) {
+                const groups = findMergeGroups();
+                if (groups.length === 0) break;
+                mergedAny = true;
+                const cellsToClear = [];
+                for (const group of groups) {
+                    for (const {row,col} of group) cellsToClear.push({row,col});
+                }
+                for (const {row,col} of cellsToClear) {
+                    const cellEl = document.querySelector(`.cell[data-row='${row}'][data-col='${col}']`);
+                    if (cellEl) {
+                        const tileEl = cellEl.querySelector('.tile');
+                        if (tileEl && !tileEl.classList.contains('preview-tile')) {
+                            tileEl.classList.add('merging');
+                        }
+                    }
+                }
+                await delay(450);
+                for (const {row,col} of cellsToClear) board[row][col] = null;
+                score += groups.length * POINTS_PER_MERGE;
+                if (score > highScore) {
+                    highScore = score;
+                    saveHighScore(highScore);
+                }
+                updateDisplay(false);
+            }
+            return mergedAny;
+        }
+
+        function updateDisplay(keepSelection = true) {
+            scoreDisplay.textContent = score;
+            highScoreDisplay.textContent = highScore;
+            turnDisplay.textContent = turnCount;
+            const config = modes[currentMode];
+            spawnCountLabel.textContent = config.spawnCount;
+
+            const validTargets = !gameOver && selectedCell && !gameLocked ?
+                getValidTargets(selectedCell.row, selectedCell.col, board) : [];
+            const validSet = new Set(validTargets.map(t=>`${t.row},${t.col}`));
+            const previewMap = new Map();
+            previews.forEach(p=>previewMap.set(`${p.row},${p.col}`, p.type));
+
+            gridEl.innerHTML = '';
+            for (let r=0; r<GRID; r++) {
+                for (let c=0; c<GRID; c++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    cell.dataset.row = r;
+                    cell.dataset.col = c;
+                    if (keepSelection && selectedCell && selectedCell.row===r && selectedCell.col===c)
+                        cell.classList.add('selected-source');
+                    if (validSet.has(`${r},${c}`)) cell.classList.add('valid-target');
+
+                    const piece = board[r][c];
+                    const previewType = previewMap.get(`${r},${c}`);
+                    if (piece) {
+                        const tile = document.createElement('div');
+                        tile.className = `tile tile-type-${piece.type}`;
+                        tile.textContent = TILE_SYMBOLS[piece.type] || '?';
+                        tile.title = TILE_NAMES[piece.type] || 'Tile';
+                        cell.appendChild(tile);
+                    } else if (previewType !== undefined) {
+                        const tile = document.createElement('div');
+                        tile.className = `tile preview-tile tile-type-${previewType}`;
+                        tile.textContent = TILE_SYMBOLS[previewType] || '?';
+                        tile.title = 'Preview: ' + (TILE_NAMES[previewType] || 'Tile');
+                        cell.appendChild(tile);
+                    }
+                    cell.addEventListener('click', ()=>handleClick(r,c));
+                    gridEl.appendChild(cell);
+                }
+            }
+        }
+
+        async function performMove(fromRow, fromCol, toRow, toCol) {
+            gameLocked = true;
+            const piece = board[fromRow][fromCol];
+            board[fromRow][fromCol] = null;
+            board[toRow][toCol] = piece;
+
+            const idx = previews.findIndex(p=>p.row===toRow && p.col===toCol);
+            if (idx>=0) previews.splice(idx,1);
+
+            turnCount++;
+            selectedCell = null;
+            updateDisplay(false);
+
+            const mergeOccurred = await resolveMergesWithAnimation();
+
+            if (!mergeOccurred) {
+                for (const p of previews) {
+                    if (board[p.row][p.col] === null)
+                        board[p.row][p.col] = { type: p.type };
+                }
+                previews = generatePreviews();
+                updateDisplay(false);
+                await resolveMergesWithAnimation();
+                spawnStatusText.textContent = 'After move';
+                spawnStatusText.classList.remove('paused-text');
+            } else {
+                spawnStatusText.textContent = 'Paused (merge)';
+                spawnStatusText.classList.add('paused-text');
+            }
+
+            // UPDATED GAME-OVER CONDITION: fail if 1 or 0 empty cells remain
+            const emptyCount = getEmptyCells(board).length;
+            if (emptyCount <= 1) {
+                gameOver = true;
+                finalScoreEl.textContent = score;
+                finalMsgEl.textContent = (emptyCount === 1) ? 'Only one empty cell left!' : 'Board completely filled!';
+                overlay.style.display = 'flex';
+            }
+
+            updateDisplay(true);
+            gameLocked = false;
+        }
+
+        function handleClick(row, col) {
+            if (gameOver || gameLocked) return;
+            const clickedPiece = board[row][col];
+            if (!selectedCell) {
+                if (clickedPiece) { selectedCell = {row,col}; updateDisplay(true); }
+            } else {
+                const sr=selectedCell.row, sc=selectedCell.col;
+                if (sr===row && sc===col) { selectedCell=null; updateDisplay(true); }
+                else if (clickedPiece) { selectedCell={row,col}; updateDisplay(true); }
+                else {
+                    if (pathExists(sr,sc,row,col,board)) {
+                        performMove(sr,sc,row,col);
+                    } else {
+                        selectedCell=null; updateDisplay(true);
+                    }
+                }
+            }
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (gameOver || gameLocked || !selectedCell) return;
+            if (e.key==='Escape') { selectedCell=null; updateDisplay(true); return; }
+            const {row,col} = selectedCell;
+            let tr=row, tc=col;
+            if (e.key==='ArrowUp') tr--;
+            else if (e.key==='ArrowDown') tr++;
+            else if (e.key==='ArrowLeft') tc--;
+            else if (e.key==='ArrowRight') tc++;
+            else return;
+            if (tr>=0 && tr<GRID && tc>=0 && tc<GRID) {
+                e.preventDefault();
+                if (isCellEmpty(tr,tc,board) && pathExists(row,col,tr,tc,board)) {
+                    performMove(row,col,tr,tc);
+                } else if (board[tr][tc]) {
+                    selectedCell = {row:tr, col:tc};
+                    updateDisplay(true);
+                }
+            }
         });
 
-        spawnedObjects.forEach(obj => {
-          obj.position.z += carSpeed * delta;
-          if (obj.position.z > roadLength * 0.8) obj.position.z -= segmentCount * roadLength;
+        document.getElementById('btnRestart').addEventListener('click', initGame);
+        document.getElementById('btnOverlayRestart').addEventListener('click', initGame);
+
+        modeButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const mode = btn.dataset.mode;
+                if (mode === currentMode) return;
+                currentMode = mode;
+                modeButtons.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                updateTileSets();
+                initGame();
+            });
         });
 
-        for (let i = balls.length - 1; i >= 0; i--) {
-          const ballObj = balls[i];
-          const b = ballObj.mesh;
-          b.position.z += carSpeed * delta;
-          b.position.x += ballObj.velocity.x * delta;
-          b.position.z += ballObj.velocity.z * delta;
-
-          if (b.position.x < -maxSteerX + 0.5) { b.position.x = -maxSteerX + 0.5; ballObj.velocity.x *= -0.7; }
-          else if (b.position.x > maxSteerX - 0.5) { b.position.x = maxSteerX - 0.5; ballObj.velocity.x *= -0.7; }
-
-          if (b.position.z > 15) {
-            scene.remove(b);
-            balls.splice(i, 1);
-            continue;
-          }
-
-          if (car.position.distanceTo(b.position) < 2.2) {
-            const dir = new THREE.Vector3().subVectors(b.position, car.position).normalize();
-            ballObj.velocity.copy(dir.multiplyScalar(8));
-          }
-
-          for (let j = crates.length - 1; j >= 0; j--) {
-            const crate = crates[j];
-            if (b.position.distanceTo(crate.position) < 1.5) {
-              collectCrate(crate);
-              scene.remove(b);
-              balls.splice(i, 1);
-              break;
-            }
-          }
+        function initGame() {
+            updateTileSets();
+            board = createEmptyBoard();
+            previews = [];
+            selectedCell = null;
+            turnCount = 0;
+            score = 0;
+            gameOver = false;
+            gameLocked = false;
+            placeInitialPieces();
+            previews = generatePreviews();
+            overlay.style.display = 'none';
+            spawnStatusText.textContent = 'After move';
+            spawnStatusText.classList.remove('paused-text');
+            spawnCountLabel.textContent = modes[currentMode].spawnCount;
+            updateDisplay(true);
         }
 
-        for (let i = crates.length - 1; i >= 0; i--) {
-          const crate = crates[i];
-          if (car.position.distanceTo(crate.position) < 2.0) {
-            collectCrate(crate);
-          }
-        }
-
-        for (let obs of obstacles) {
-          if (car.position.distanceTo(obs.position) < 1.8) {
-            endGame('💥 Crash! You hit a roadblock.');
-            break;
-          }
-        }
-
-        if (level >= 3) {
-          gates.forEach(gateObj => {
-            const gate = gateObj.mesh;
-            if (!gateObj.triggered && Math.abs(car.position.z - gate.position.z) < 1.5 && Math.abs(car.position.x - gate.position.x) < 3) {
-              invertedControls = !invertedControls;
-              gateObj.triggered = true;
-              gate.material.color.setHex(0xe67e22);
-            }
-          });
-        }
-
-        if (elapsedTime >= 15 && !wallSpawned) {
-          wallSpawned = true;
-          const wallGeo = new THREE.BoxGeometry(roadWidth, 2.5, 1.5);
-          const wallMat = new THREE.MeshStandardMaterial({ color: 0x34495e, roughness: 0.6, metalness: 0.8 });
-          wall = new THREE.Mesh(wallGeo, wallMat);
-          wall.position.set(0, 1.25, - (segmentCount * roadLength) - 10);
-          wall.castShadow = true;
-          wall.receiveShadow = true;
-          scene.add(wall);
-          spawnedObjects.push(wall);
-        }
-
-        if (wall && car.position.distanceTo(wall.position) < 3.5) {
-          if (particlesActive) endGame('🏆 Victory!', true);
-          else endGame('🧱 You crashed into the wall. Collect 15 crates first!');
-        }
-
-        if (elapsedTime > 2) {
-          while (crates.length < 10) spawnCrate();
-          while (obstacles.length < 5) spawnObstacle();
-          if (level >= 2 && balls.length < 4) spawnBall();
-          if (level >= 3 && gates.length < 2) spawnGate();
-        }
-
-        updateParticles();
-      }
-
-      updateSplinters(delta);
-
-      const camX = car.position.x * 0.7;
-      camera.position.x += (camX - camera.position.x) * 0.1;
-      camera.position.z = car.position.z + 18;
-      camera.position.y = 11;
-      camera.lookAt(car.position.x, 0.8, car.position.z - 4);
-
-      renderer.render(scene, camera);
-      requestAnimationFrame(animate);
-    }
-
-    resetLevel();
-    animate();
-
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-    });
-  </script>
+        highScore = loadHighScore();
+        updateTileSets();
+        initGame();
+    })();
+</script>
 </body>
 </html>
